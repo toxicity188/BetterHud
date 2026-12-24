@@ -6,6 +6,7 @@ import com.google.gson.JsonDeserializer
 import com.google.gson.JsonElement
 import com.google.gson.annotations.SerializedName
 import kr.toxicity.hud.api.version.MinecraftVersion
+import kr.toxicity.hud.manager.ConfigManagerImpl
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.event.ClickEvent
 import net.kyori.adventure.text.event.HoverEvent
@@ -16,6 +17,7 @@ import java.lang.reflect.Type
 import java.net.URI
 import java.net.http.HttpRequest
 import java.net.http.HttpResponse
+import java.util.concurrent.TimeUnit
 
 private val VERSION_GSON = GsonBuilder()
     .registerTypeAdapter(MinecraftVersion::class.java, object : JsonDeserializer<MinecraftVersion> {
@@ -29,12 +31,14 @@ private val VERSION_GSON = GsonBuilder()
     .create()
 
 const val VERSION_CHECK_PERMISSION = "betterhud.info"
+private const val VERSION_REQUEST_TIMEOUT_SECONDS = 10L
 
 fun handleLatestVersion(): List<Component> {
+    if (PLUGIN.isDevVersion) warn("This build is dev version - be careful to use it!")
+    if (!ConfigManagerImpl.versionCheck) return emptyList()
     val bootstrap = BOOTSTRAP.version().toSemver()
     val list = mutableListOf<Component>()
     val latest = latestVersion()
-    if (PLUGIN.isDevVersion) warn("This build is dev version - be careful to use it!")
     latest.release?.let {
         if (bootstrap < it.versionNumber)
             list += Component.text("Found a new release of BetterHud: ").append(it.toURLComponent())
@@ -54,13 +58,14 @@ fun latestVersion(): LatestVersion {
 fun latestVersion(minecraftVersion: MinecraftVersion, loader: String) = LatestVersion(artifactVersions(minecraftVersion, loader))
 
 fun artifactVersions(minecraftVersion: MinecraftVersion, loader: String) = httpClient {
-    send(
+    // HttpRequest.timeout() stops counting once the headers arrive, so the whole exchange is limited here.
+    sendAsync(
         HttpRequest.newBuilder()
             .GET()
             .uri(URI.create("https://api.modrinth.com/v2/project/betterhud2/version"))
             .build(),
-        HttpResponse.BodyHandlers.ofInputStream()
-    ).body().use {
+        HttpResponse.BodyHandlers.ofByteArray()
+    ).get(VERSION_REQUEST_TIMEOUT_SECONDS, TimeUnit.SECONDS).body().inputStream().use {
         InputStreamReader(it).use { reader ->
             parseJson(reader)
         }.asJsonArray

@@ -134,13 +134,13 @@ class VelocityBootstrapImpl @Inject constructor(
 
     @Subscribe
     fun enable(e: ProxyInitializeEvent) {
-        latest = handleLatestVersion()
         proxyServer.allPlayers.forEach {
             register(it)
         }
         ModuleManager.start()
         registerCommand()
         core.start()
+        latest = handleLatestVersion()
         scheduler.task {
             core.reload()
             log.info(

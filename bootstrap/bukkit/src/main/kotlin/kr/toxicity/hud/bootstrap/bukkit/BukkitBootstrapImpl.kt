@@ -251,8 +251,8 @@ class BukkitBootstrapImpl : BukkitBootstrap, JavaPlugin() {
         Bukkit.getOnlinePlayers().forEach {
             register(it)
         }
-        latest = handleLatestVersion()
         core.start()
+        latest = handleLatestVersion()
         registerListener(object : Listener {
             @EventHandler
             fun ServerLoadEvent.load() {
