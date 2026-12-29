@@ -35,7 +35,11 @@ class OverridableSet<K, V>(
 
     override fun contains(element: V): Boolean = map.containsKey(keyMapper(element))
 
-    override fun addAll(elements: Collection<V>): Boolean = elements.any {
-        add(it)
+    override fun addAll(elements: Collection<V>): Boolean {
+        var changed = false
+        for (element in elements) {
+            if (add(element)) changed = true
+        }
+        return changed
     }
 }
