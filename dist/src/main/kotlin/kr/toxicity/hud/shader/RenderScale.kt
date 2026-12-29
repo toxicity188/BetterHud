@@ -12,11 +12,8 @@ class RenderScale(
             scale.x
         }.thenComparingDouble { scale: Scale ->
             scale.y
-        }
-        private val comparator = Comparator.comparing { scale: RenderScale ->
-            scale.relativeOffset
-        }.thenComparing { scale: RenderScale ->
-            scale.scale
+        }.thenComparing { scale: Scale ->
+            scale.staticScale
         }
 
         private val scaleOne = Scale(1.0, 1.0, false)
@@ -36,8 +33,10 @@ class RenderScale(
         operator fun times(multiplier: Double) = Scale(x * multiplier, y * multiplier, staticScale)
         override fun compareTo(other: Scale): Int = scaleComparator.compare(this, other)
     }
-    override fun compareTo(other: RenderScale): Int = if (scale == scaleOne) scale.compareTo(other.scale) else {
-        comparator.compare(this, other)
+
+    override fun compareTo(other: RenderScale): Int {
+        val order = scale.compareTo(other.scale)
+        return if (order != 0 || scale == scaleOne) order else relativeOffset.compareTo(other.relativeOffset)
     }
 
     override fun equals(other: Any?): Boolean {
